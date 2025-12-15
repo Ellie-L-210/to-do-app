@@ -872,7 +872,7 @@
 .walking-cat {
   position: fixed;
   bottom: 10px;
-  left: 125px; /* Center of sidebar (sidebar is 250px wide, so 250/2 = 125px) */
+  left: 160px; /* Slightly to the right of sidebar center */
   transform: translateX(-50%); /* Center the cat itself */
   pointer-events: none;
   z-index: 1000;
