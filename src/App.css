@@ -31,14 +31,32 @@
 .sidebar-title {
   font-size: 1.25rem;
   font-weight: 700;
-  margin: 0 0 1rem 0;
+  margin: 0;
   color: var(--text-primary);
   font-family: 'Times New Roman', Times, serif;
   text-align: center;
-  padding-bottom: 0.75rem;
-  border-bottom: 2px solid var(--border-color);
   word-wrap: break-word;
   overflow-wrap: break-word;
+}
+
+.sign-out-button {
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-family: 'Times New Roman', Times, serif;
+  background: transparent;
+  color: var(--text-secondary);
+  border: 2px solid var(--border-color);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.sign-out-button:hover {
+  background: #ffe6e6;
+  color: #ff6b6b;
+  border-color: #ff6b6b;
 }
 
 .new-list-container {
@@ -396,13 +414,59 @@
   overflow-x: hidden;
 }
 
+.ToDo-title-container {
+  margin: 0 0 2.5rem 0;
+  text-align: center;
+}
+
 .ToDo-title {
   font-size: 2.5rem;
   font-weight: 700;
-  margin: 0 0 2.5rem 0;
+  margin: 0;
   color: #000000;
   text-align: center;
   font-family: 'Times New Roman', Times, serif;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: opacity 0.2s ease;
+}
+
+.ToDo-title:hover {
+  opacity: 0.8;
+}
+
+.edit-icon {
+  font-size: 1.25rem;
+  opacity: 0.6;
+  transition: opacity 0.2s ease;
+}
+
+.ToDo-title:hover .edit-icon {
+  opacity: 1;
+}
+
+.ToDo-title-edit {
+  font-size: 2.5rem;
+  font-weight: 700;
+  font-family: 'Times New Roman', Times, serif;
+  color: #000000;
+  text-align: center;
+  background: var(--bg-input);
+  border: 2px solid var(--light-blue);
+  border-radius: 8px;
+  padding: 0.5rem 1rem;
+  width: 100%;
+  max-width: 600px;
+  box-sizing: border-box;
+  outline: none;
+  margin: 0 auto;
+  display: block;
+}
+
+.ToDo-title-edit:focus {
+  box-shadow: 0 0 0 3px rgba(255, 140, 105, 0.1);
 }
 
 .ToDo-form-section {

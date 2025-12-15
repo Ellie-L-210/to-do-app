@@ -1,7 +1,13 @@
 import { useState, useEffect, useRef } from 'react'
+import { onAuthStateChanged, signOut } from 'firebase/auth'
+import { doc, getDoc, setDoc, collection, query, where, getDocs } from 'firebase/firestore'
+import { auth, db } from './firebase'
+import Auth from './Auth'
 import './App.css'
 
 function App() {
+  const [user, setUser] = useState(null)
+  const [loading, setLoading] = useState(true)
   const [lists, setLists] = useState([])
   const [currentListId, setCurrentListId] = useState(null)
   const [ToDos, setToDos] = useState([])
@@ -64,29 +70,63 @@ function App() {
     }
   }, [dueDate])
 
-  // Load lists and current list from localStorage on mount
+  // Firebase Auth state listener
   useEffect(() => {
-    const savedLists = localStorage.getItem('ToDoLists')
-    const savedCurrentListId = localStorage.getItem('currentListId')
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      setUser(user)
+      setLoading(false)
+      
+      if (user) {
+        // Load user data from Firestore
+        await loadUserData(user.uid)
+      } else {
+        // Clear data when logged out
+        setLists([])
+        setToDos([])
+        setCurrentListId(null)
+      }
+    })
 
-    if (savedLists) {
-      const parsedLists = JSON.parse(savedLists)
-      setLists(parsedLists)
+    return () => unsubscribe()
+  }, [])
 
-      if (parsedLists.length > 0) {
-        const listId = savedCurrentListId || parsedLists[0].id
-        setCurrentListId(listId)
-        const currentList = parsedLists.find(list => list.id === listId)
-        if (currentList) {
-          // Ensure all todos have an order property
-          const todosWithOrder = (currentList.ToDos || []).map((todo, idx) => ({
-            ...todo,
-            order: todo.order !== undefined ? todo.order : idx
-          }))
-          setToDos(todosWithOrder)
+  // Load user data from Firestore
+  const loadUserData = async (userId) => {
+    try {
+      const userDocRef = doc(db, 'users', userId)
+      const userDoc = await getDoc(userDocRef)
+      
+      if (userDoc.exists()) {
+        const userData = userDoc.data()
+        const userLists = userData.lists || []
+        const savedCurrentListId = userData.currentListId
+        
+        if (userLists.length > 0) {
+          setLists(userLists)
+          const listId = savedCurrentListId || userLists[0].id
+          setCurrentListId(listId)
+          const currentList = userLists.find(list => list.id === listId)
+          if (currentList) {
+            const todosWithOrder = (currentList.ToDos || []).map((todo, idx) => ({
+              ...todo,
+              order: todo.order !== undefined ? todo.order : idx
+            }))
+            setToDos(todosWithOrder)
+          }
+        } else {
+          // Create default list for new user
+          const defaultList = {
+            id: Date.now(),
+            name: 'My ToDo List',
+            ToDos: []
+          }
+          setLists([defaultList])
+          setCurrentListId(defaultList.id)
+          setToDos([])
+          await saveUserData(userId, [defaultList], defaultList.id)
         }
       } else {
-        // Create default list if none exist
+        // Create default list for new user
         const defaultList = {
           id: Date.now(),
           name: 'My ToDo List',
@@ -95,29 +135,33 @@ function App() {
         setLists([defaultList])
         setCurrentListId(defaultList.id)
         setToDos([])
+        await saveUserData(userId, [defaultList], defaultList.id)
       }
-    } else {
-      // Create default list if no saved data
-      const defaultList = {
-        id: Date.now(),
-        name: 'My ToDo List',
-        ToDos: []
-      }
-      setLists([defaultList])
-      setCurrentListId(defaultList.id)
-      setToDos([])
+    } catch (error) {
+      console.error('Error loading user data:', error)
     }
-  }, [])
+  }
 
-  // Save lists to localStorage whenever lists change
-  useEffect(() => {
-    if (lists.length > 0) {
-      localStorage.setItem('ToDoLists', JSON.stringify(lists))
-      if (currentListId) {
-        localStorage.setItem('currentListId', currentListId.toString())
-      }
+  // Save user data to Firestore
+  const saveUserData = async (userId, listsToSave, currentListIdToSave) => {
+    try {
+      const userDocRef = doc(db, 'users', userId)
+      await setDoc(userDocRef, {
+        lists: listsToSave,
+        currentListId: currentListIdToSave,
+        updatedAt: new Date().toISOString()
+      }, { merge: true })
+    } catch (error) {
+      console.error('Error saving user data:', error)
     }
-  }, [lists, currentListId])
+  }
+
+  // Save lists to Firestore whenever lists change
+  useEffect(() => {
+    if (user && lists.length > 0) {
+      saveUserData(user.uid, lists, currentListId)
+    }
+  }, [lists, currentListId, user])
 
   // Update current list's To Dos when To Dos change
   useEffect(() => {
@@ -208,6 +252,27 @@ function App() {
   const getCurrentListName = () => {
     const currentList = lists.find(list => list.id === currentListId)
     return currentList ? currentList.name : 'My ToDo List'
+  }
+
+  const startEditingTitle = () => {
+    const currentName = getCurrentListName()
+    setEditingTitleValue(currentName)
+    setEditingTitle(true)
+  }
+
+  const saveTitle = () => {
+    if (editingTitleValue.trim() !== '' && currentListId) {
+      setLists(lists.map(list =>
+        list.id === currentListId ? { ...list, name: editingTitleValue.trim() } : list
+      ))
+    }
+    setEditingTitle(false)
+    setEditingTitleValue('')
+  }
+
+  const cancelEditingTitle = () => {
+    setEditingTitle(false)
+    setEditingTitleValue('')
   }
 
   // Sort todos so completed ones appear at the bottom
@@ -522,10 +587,48 @@ function App() {
     )
   }
 
+  const handleSignOut = async () => {
+    try {
+      await signOut(auth)
+    } catch (error) {
+      console.error('Error signing out:', error)
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="app">
+        <div style={{ 
+          display: 'flex', 
+          justifyContent: 'center', 
+          alignItems: 'center', 
+          height: '100vh',
+          fontSize: '1.5rem',
+          color: 'var(--text-primary)'
+        }}>
+          Loading...
+        </div>
+      </div>
+    )
+  }
+
+  if (!user) {
+    return <Auth onAuthSuccess={() => {}} />
+  }
+
   return (
     <div className="app">
       <div className="sidebar">
-        <h2 className="sidebar-title">ToDo Lists</h2>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', paddingBottom: '1rem', borderBottom: '2px solid var(--border-color)' }}>
+          <h2 className="sidebar-title" style={{ margin: 0 }}>ToDo Lists</h2>
+          <button 
+            onClick={handleSignOut}
+            className="sign-out-button"
+            title="Sign Out"
+          >
+            Sign Out
+          </button>
+        </div>
 
         <div className="new-list-container">
           <input
@@ -639,7 +742,34 @@ function App() {
       </div>
 
       <div className="ToDo-container">
-        <h1 className="ToDo-title">{getCurrentListName()}</h1>
+        <div className="ToDo-title-container">
+          {editingTitle ? (
+            <input
+              type="text"
+              className="ToDo-title-edit"
+              value={editingTitleValue}
+              onChange={(e) => setEditingTitleValue(e.target.value)}
+              onBlur={saveTitle}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  saveTitle()
+                } else if (e.key === 'Escape') {
+                  cancelEditingTitle()
+                }
+              }}
+              autoFocus
+            />
+          ) : (
+            <h1 
+              className="ToDo-title"
+              onClick={startEditingTitle}
+              title="Click to edit"
+            >
+              {getCurrentListName()}
+              <span className="edit-icon">✏️</span>
+            </h1>
+          )}
+        </div>
 
         <div className="ToDo-form-section">
           <h2 className="form-section-title">Create New Task</h2>
