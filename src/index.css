@@ -1,0 +1,45 @@
+:root {
+  font-family: 'Times New Roman', Times, serif;
+  line-height: 1.5;
+  font-weight: 400;
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Warm and Cozy Theme */
+:root {
+  --bg-primary: #faf5f0;
+  --bg-card: #fffaf5;
+  --bg-secondary: #f5ede4;
+  --bg-input: #fffaf5;
+  --bg-hover: #ede4d8;
+  --text-primary: #3d2817;
+  --text-secondary: #8b6f47;
+  --border-color: #d4a574;
+  --light-blue: #ff8c69;
+  --light-blue-hover: #ff7f50;
+  --light-blue-light: #ffb89a;
+}
+
+* {
+  box-sizing: border-box;
+  font-family: 'Times New Roman', Times, serif;
+}
+
+body {
+  margin: 0;
+  min-width: 0;
+  min-height: 100vh;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  transition: background-color 0.3s ease, color 0.3s ease;
+  font-family: 'Times New Roman', Times, serif;
+  overflow-x: hidden;
+}
+
+#root {
+  min-height: 100vh;
+}
