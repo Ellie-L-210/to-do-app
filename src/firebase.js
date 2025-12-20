@@ -3,14 +3,14 @@ import { getAuth } from 'firebase/auth'
 import { getFirestore } from 'firebase/firestore'
 
 // Your web app's Firebase configuration
-// Replace these with your actual Firebase config values
+// Get these values from Firebase Console: Project Settings > General > Your apps > Web app
 const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_AUTH_DOMAIN",
+  apiKey: "AIzaSyCrcsQiNhNx5U0U_nImpyXTfd7eQi91XJM",
+  authDomain: "to-do-app-134.firebaseapp.com",
   projectId: "to-do-app-134",
-  storageBucket: "YOUR_STORAGE_BUCKET",
-  messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-  appId: "YOUR_APP_ID"
+  storageBucket: "to-do-app-134.firebasestorage.app",
+  messagingSenderId: "1044419012966",
+  appId: "1:1044419012966:web:ac62c404f70ec5351b00a7"
 }
 
 // Initialize Firebase
@@ -23,4 +23,3 @@ export const auth = getAuth(app)
 export const db = getFirestore(app)
 
 export default app
-
